@@ -1,7 +1,7 @@
 # Known gaps
 
 Differences between this spec and the implementation. They were found at commit `3394649`;
-fixes are on branch `fix/spec-gaps` (`4fa0cd1`, `872db2f`), which is not merged yet. When a gap is
+fixes are in `dev` (`4fa0cd1`, `872db2f`, merged by PR #107). When a gap is
 closed, update the requirement status, and move the entry to the end with the closing commit.
 
 **Basis** says how the gap was established. *Reproduced* means it was run on 2026-12-28 in
@@ -83,6 +83,10 @@ within a group.
 ## GAP-12
 
 **Cell B workers survive a change to Cell A.** Affects MDS-DEP-008.
+
+**Status:** Fixed at `9f975c2` (PR #106): `bootstrap_stack.sh` prunes old services, checks that
+exactly the cell's services exist, and waits for the update to finish. It was tested only against
+a simulated cluster, so it stays open until it is run on the Swarm.
 
 Workers 3 and 4 keep running and must be removed by hand. The placement check can also fail
 just after a redeployment, and passes when run again.

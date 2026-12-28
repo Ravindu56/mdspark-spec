@@ -10,7 +10,7 @@ current implementation falls short.
 | Spec version | 0.1.0 (draft, not yet reviewed by the team) |
 | Implementation | [`Multi-diver-spark-architecture-prototype`](https://github.com/Ravindu56/Multi-diver-spark-architecture-prototype), package `mpj_spark` 0.4.0 |
 | Baseline commit | `3394649` on branch `run/p5-04-pilots` (2026-12-28) |
-| Gap fixes | `872db2f` on branch `fix/spec-gaps`, not merged yet |
+| Gap fixes | `872db2f`, merged into `dev` by PR #107 (2026-12-28) |
 | Origin | EC6070 research project, University of Jaffna |
 
 Paths such as `mpj_spark/core/root_mpi.py` refer to the implementation repository at the
