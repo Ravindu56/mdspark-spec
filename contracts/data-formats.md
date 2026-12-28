@@ -9,16 +9,16 @@
 | Logistic regression | CSV, numeric feature columns, then a 0 or 1 label as the last column. A header row is tolerated. |
 
 Rows that cannot be parsed, or that have the wrong number of columns, are dropped. The
-number dropped should be reported; it is not today ([GAP-15](../gaps.md#gap-15)).
+number dropped is recorded in `run_manifest.json`.
 
 For K-Means, the first line of each partition sets the expected column count. A malformed
 first line therefore causes the valid rows in that partition to be dropped.
 
 ## Partitions
 
-`<root>/partitions/partition_<i>.txt`, with `i` from 0 to N-1. `<root>` is
-`MPJ_SHARED_STORAGE` on the symmetric path and the package's `data` folder on the
-coordinated path ([GAP-04](../gaps.md#gap-04)).
+`<root>/partitions/run-<time>-<id>/partition_<i>.txt`, with `i` from 0 to N-1. `<root>` is
+`MPJ_SHARED_STORAGE`. The run folder is removed after a successful run. A killed run can
+leave its folder behind.
 
 ## K-Means outputs
 
@@ -67,7 +67,7 @@ includes Spark work and must not be reported as sync overhead.
 | `logreg_async_ps_staleness.csv` | `global_version`, `worker_rank`, `worker_round`, `row_count`, `staleness`, `alpha_eff`, `weight_norm`, `elapsed_s` |
 | `logreg_hybrid_scalar_ps.csv` | `iteration`, `intercept`, `elapsed_s` |
 
-Both names are also used for K-Means runs ([GAP-11](../gaps.md#gap-11)).
+K-Means runs use the prefix `kmeans_` instead.
 
 ## Compatibility
 

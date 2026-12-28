@@ -23,13 +23,13 @@ Serves objective 1b.
 
 | Mode | K-Means | Logistic regression |
 |---|---|---|
-| `none` | **Broken** ([GAP-02](../gaps.md#gap-02)) | Yes, coordinated path |
-| `allreduce_mpi` | Symmetric path only; **broken** through `main_mpi` ([GAP-02](../gaps.md#gap-02)) | Symmetric path only; rejected through `main_mpi` |
+| `none` | Yes, coordinated path | Yes, coordinated path |
+| `allreduce_mpi` | Yes, both paths | Symmetric path only; rejected through `main_mpi` |
 | `ps_sync_fedavg_mpi` | Yes | Yes |
-| `ps_sync_fedavg_queue` | **Broken** ([GAP-02](../gaps.md#gap-02)) | Runs, but each round restarts from zero ([GAP-10](../gaps.md#gap-10)) |
+| `ps_sync_fedavg_queue` | Rejected | Yes |
 | `ps_async` | Yes | Yes |
 | `hybrid_ps_allreduce` | Yes | Yes |
-| `gossip` | Yes, by `--sync-mode gossip`; the older `--gossip` flag is **broken** ([GAP-03](../gaps.md#gap-03)) | Yes |
+| `gossip` | Yes | Yes |
 
 WordCount has no shared model, so the sync mode does not affect it.
 
@@ -37,9 +37,9 @@ WordCount has no shared model, so the sync mode does not affect it.
 
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
-| MDS-SYN-001 | The user must be able to select the sync mode without changing code. | Partial | `mpj_spark/core/sync_modes.py`; [GAP-02](../gaps.md#gap-02) |
+| MDS-SYN-001 | The user must be able to select the sync mode without changing code. | Implemented | `mpj_spark/core/sync_modes.py` |
 | MDS-SYN-002 | An unknown mode name must be rejected with the list of valid names. | Implemented | `tests/unit/test_sync_modes.py` |
-| MDS-SYN-003 | A known mode that is not supported for the workload or transport must be rejected. It must never fall back to another mode. | Partial | `tests/unit/test_kmeans_unwired_modes.py`; [GAP-02](../gaps.md#gap-02) |
+| MDS-SYN-003 | A known mode that is not supported for the workload or transport must be rejected. It must never fall back to another mode. | Implemented | `tests/unit/test_coordinated_path.py`, `tests/unit/test_kmeans_unwired_modes.py` |
 | MDS-SYN-004 | Every synchronous round must leave all participating drivers with the same model. | Implemented | `results/p5-05/lr-grid/summary.csv` for logistic regression Allreduce |
 | MDS-SYN-005 | FedAvg must weight each driver's model by its row count. | Implemented | `tests/unit/test_fedavg_mpi_run.py`, `tests/unit/test_kmeans_fedavg_mpi_run.py` |
 | MDS-SYN-006 | K-Means models whose cluster labels may differ must be label-aligned (Hungarian matching) before averaging. | Implemented | `tests/unit/test_kmeans_fedavg_mpi_run.py`, `tests/unit/test_kmeans_gossip.py` |
@@ -49,8 +49,8 @@ WordCount has no shared model, so the sync mode does not affect it.
 | MDS-SYN-010 | The async server must never wait for all workers before it replies to one. | Implemented | `mpj_spark/core/async_ps.py` |
 | MDS-SYN-011 | Gossip must use no root coordinator and no collective during training rounds. One setup broadcast is allowed. | Implemented | `mpj_spark/core/gossip_protocol.py`, `tests/unit/test_gossip_logreg.py`, `tests/unit/test_kmeans_gossip.py` |
 | MDS-SYN-012 | A gossip driver that has converged must keep exchanging, so its neighbours do not block. | Implemented | `mpj_spark/applications/logreg/gossip_run.py`, `mpj_spark/applications/kmeans/gossip_run.py` |
-| MDS-SYN-013 | Hybrid mode must exchange dense parameters by Allreduce and scalar values through the root, and must time the two channels separately. | Partial | `tests/unit/test_hybrid_ps_allreduce.py`; K-Means records only the sum ([GAP-11](../gaps.md#gap-11)) |
-| MDS-SYN-014 | Changing the sync mode must not change the local solver or objective, so that modes can be compared. | Partial | [GAP-10](../gaps.md#gap-10) |
+| MDS-SYN-013 | Hybrid mode must exchange dense parameters by Allreduce and scalar values through the root, and must time the two channels separately. | Implemented | `tests/unit/test_hybrid_ps_allreduce.py` |
+| MDS-SYN-014 | Changing the sync mode must not change the local solver or objective, so that modes can be compared. | Partial | Met by all coordinated logistic-regression modes; `allreduce_mpi` differs ([GAP-10](../gaps.md#gap-10)) |
 
 ## Acceptance scenarios
 

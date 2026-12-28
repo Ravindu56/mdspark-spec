@@ -15,9 +15,9 @@ Serves objective 1c.
 |---|---|---|---|
 | MDS-WKL-010 | All drivers must start from the same seed centroids, chosen by k-means++ on a sample of one partition and broadcast. | Implemented | `mpj_spark/applications/kmeans/local_iteration.py` |
 | MDS-WKL-011 | With Allreduce, new centroids must be the global coordinate sum divided by the global count for each cluster. | Implemented | `mpj_spark/applications/kmeans/allreduce.py`, `tests/phase3/test_kmeans_allreduce.py` |
-| MDS-WKL-012 | Training must stop when the Frobenius norm of the change between **consecutive** global centroid sets is below `tol`, or at the iteration limit. | Partial | Met by FedAvg; Allreduce compares against the wrong iteration ([GAP-01](../gaps.md#gap-01)) |
-| MDS-WKL-013 | The same data, seed, rank count and settings must give the same centroids. | Partial | Clock-based reseeding of empty clusters ([GAP-06](../gaps.md#gap-06)) |
-| MDS-WKL-014 | Reported total WCSS must be the sum over all rows once, using the returned centroids. | Partial | `tests/unit/test_kmeans_fedavg_wcss.py`; approximate for gossip and async, and measured before the last update for Allreduce ([GAP-09](../gaps.md#gap-09)) |
+| MDS-WKL-012 | Training must stop when the Frobenius norm of the change between **consecutive** global centroid sets is below `tol`, or at the iteration limit. | Implemented | `tests/unit/test_kmeans_allreduce_run.py` |
+| MDS-WKL-013 | The same data, seed, rank count and settings must give the same centroids. | Implemented | `tests/unit/test_kmeans_allreduce_run.py` |
+| MDS-WKL-014 | Reported total WCSS must be the sum over all rows once, using the returned centroids. | Implemented | `mpj_spark/workers/score_model.py`, `tests/unit/test_kmeans_allreduce_run.py` |
 | MDS-WKL-015 | Local modes must run 5 Lloyd iterations per round by default. An empty cluster must keep its position. | Implemented | `mpj_spark/applications/kmeans/common.py`, `tests/unit/test_kmeans_common.py` |
 
 ## Logistic regression

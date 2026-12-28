@@ -9,8 +9,7 @@
 | `python -m mpj_spark.applications.logreg.cli` | Symmetric | Logistic regression Allreduce |
 | `python scripts/predict_resources.py` (no `mpirun`) | | Demand prediction |
 
-`mpj_spark_mpi.py` is a legacy launcher without `--sync-mode`. The Phase 4 WordCount check
-still uses it. `main.py` no longer exists at the repository root, and
+`mpj_spark_mpi.py` is an older name for `main_mpi` with the same options. `main.py` no longer exists at the repository root, and
 `python -m mpj_spark.applications.logreg.allreduce` does nothing because the module has no
 command-line entry ([GAP-18](../gaps.md#gap-18)).
 
@@ -26,11 +25,12 @@ A single `mpjspark` command (#97) is a design direction, not a commitment of thi
 | `--cores` | Total cores divided by workers, rounded up | Spark `local[N]` per driver |
 | `--kmeans-k`, `--kmeans-iter` | 3, 20 | Clusters, maximum rounds |
 | `--logreg-iter`, `--logreg-reg-param`, `--logreg-features` | 10, 0.01, 10 | The feature count must match the file |
-| `--gossip-fanout` | Unset, which means ring distance 1 | The help text describes a different default |
+| `--gossip-fanout` | Unset, which means ring distance 1 |  |
 | `--compare` | Off | Also runs a stock MLlib baseline; not a like-for-like comparison for ML workloads |
 | `--results-dir` | `results` | |
-| `--gossip`, `--gossip-threshold`, `--gossip-max-rounds`, `--global-seed`, `--reassign` | Off, 0.001, 10, off, off | Older K-Means gossip path; broken ([GAP-03](../gaps.md#gap-03)) |
-| `--generate`, `--workers`, `--no-prewarm` | 50, unset, off | Accepted, but they do not generate data, set the worker count or skip the ready barrier |
+| `--gossip` | Off | Same as `--sync-mode gossip` |
+| `--generate` | Unset | Size in MB; creates `--input` if that file is missing. Without it, a missing file is an error |
+| `--workers`, `--no-prewarm` | Unset, off | Accepted, but they do not set the worker count or skip the ready barrier |
 
 The worker count is always `P - 1`.
 
@@ -65,7 +65,7 @@ Names are not case-sensitive.
 |---|---|
 | `SLOTS_OVERRIDE` | Spark cores per driver; overrides flags |
 | `SPARK_DRIVER_MEMORY` | Heap per driver: `480m`, `1g`, or a number in MB; overrides everything else |
-| `MPJ_SHARED_STORAGE` | Root folder for partitions on the symmetric path (default `./shared_storage`) |
+| `MPJ_SHARED_STORAGE` | Root folder for partitions (default `./shared_storage`) |
 | `MPJ_KMEANS_DATA`, `MPJ_LOGREG_DATA` | Dataset paths used by the generator |
 | `OMPI_MCA_hwloc_base_binding_policy` | Set to `none` when several ranks share a host |
 

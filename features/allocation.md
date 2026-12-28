@@ -27,7 +27,7 @@ fallback profile.
 | MDS-ALC-009 | All drivers in a job must get equal limits, because partitions are equal in size. |
 
 MDS-ALC-005 matters in practice. In the Phase 5 pilots, a JVM with a 480 MB heap used about
-800 MB, and its Python worker about 380 MB more (`CLAUDE.md`, implementation repository).
+800 MB, and its Python worker about 380 MB more (Phase 5 measurements).
 
 ## Acceptance scenarios
 

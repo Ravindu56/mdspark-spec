@@ -31,11 +31,11 @@ also computes on the symmetric path, so the total over all compute ranks is 6 co
 | MDS-DEP-005 | Swarm images must carry a version tag and the source commit as a label. | Implemented | `scripts/build_and_distribute_image.sh`, `docker/Dockerfile` |
 | MDS-DEP-006 | Swarm deployment must refuse an image whose commit label differs from the current checkout, unless explicitly overridden. | Implemented | `scripts/bootstrap_stack.sh` |
 | MDS-DEP-007 | Core and heap settings must reach every rank, not only the root. | Implemented | `scripts/p5_run_cell.sh`, `docker/swarm/stack-mpj-spark.4w.yml` |
-| MDS-DEP-008 | Switching from Cell B to Cell A must leave no Cell B workers running. | Partial | [GAP-12](../gaps.md#gap-12) |
+| MDS-DEP-008 | Switching from Cell B to Cell A must leave no Cell B workers running. | Partial | `scripts/bootstrap_stack.sh`; fixed, not yet confirmed on the Swarm ([GAP-12](../gaps.md#gap-12)) |
 | MDS-DEP-009 | Containers must have enforced CPU and memory limits. | Planned | [MDS-ALC-004](allocation.md); #49 |
 | MDS-DEP-010 | SSH private keys must not be stored in the image. | Planned | [GAP-13](../gaps.md#gap-13) |
 | MDS-DEP-011 | The root should create workers for each job with a requested count and size. | Planned | #59 |
-| MDS-DEP-012 | MPI core binding must be disabled where several ranks share a host, so each rank can use its full core budget. | Partial | Set by `scripts/run_collection.sh`, not by the entry points ([GAP-20](../gaps.md#gap-20)) |
+| MDS-DEP-012 | MPI core binding must be disabled where several ranks share a host, so each rank can use its full core budget. | Partial | Set by `scripts/run_collection.sh`; every driver warns if it is bound below its budget (`mpj_spark/workers/spark_session.py`, [GAP-20](../gaps.md#gap-20)) |
 
 ## Acceptance scenarios
 
