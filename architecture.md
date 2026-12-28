@@ -82,9 +82,9 @@ In the Phase 5 cells, "2 workers" therefore means 3 compute ranks and "4 workers
 
 | Failure | Required behaviour | Today |
 |---|---|---|
-| Spark session fails to start | Worker reports the error; the job exits non-zero | Error is reported, but the worker skips the collective split, so other ranks can block ([GAP-07](gaps.md#gap-07)) |
+| Spark session fails to start | Worker reports the error; the job exits non-zero | Met |
 | Worker raises an exception | Worker reports the error; the job exits non-zero | Met when no other rank is waiting in a collective |
-| Rank is killed (for example, out of memory) | The job ends within a bounded time | Not met: the job can block until an external timeout ([GAP-07](gaps.md#gap-07)) |
+| Rank is killed (for example, out of memory) | The job ends within a bounded time | Met on one host; loss of a host is untested ([GAP-07](gaps.md#gap-07)) |
 | Async PS makes no progress | Server times out | 900 s total limit in the server loop |
 
 There is no checkpointing or automatic retry. A failed run is started again from the

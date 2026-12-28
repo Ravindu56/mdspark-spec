@@ -1,6 +1,7 @@
 # Known gaps
 
-Differences between this spec and the implementation at commit `3394649`. When a gap is
+Differences between this spec and the implementation. They were found at commit `3394649`;
+fixes are on branch `fix/spec-gaps` (`4fa0cd1`, `872db2f`), which is not merged yet. When a gap is
 closed, update the requirement status, and move the entry to the end with the closing commit.
 
 **Basis** says how the gap was established. *Reproduced* means it was run on 2026-12-28 in
@@ -9,70 +10,23 @@ and has not been run. *Documented* means the implementation repository already r
 
 | Gap | Summary | Priority | Basis |
 |---|---|---|---|
-| [GAP-01](#gap-01) | K-Means Allreduce measures shift over two iterations | High | Reproduced |
-| [GAP-02](#gap-02) | Three K-Means sync modes run the wrong algorithm on part of the data, then crash | High | Reproduced |
-| [GAP-03](#gap-03) | Older `--gossip` flag crashes | Medium | Reproduced |
 | [GAP-04](#gap-04) | Coordinated path writes partitions outside shared storage | High | Code |
-| [GAP-05](#gap-05) | Concurrent runs overwrite partitions | Medium | Code |
-| [GAP-06](#gap-06) | K-Means data and empty-cluster reseeding are not reproducible | High | Code |
 | [GAP-07](#gap-07) | Losing a rank can block the job | High | Documented |
 | [GAP-08](#gap-08) | Package metadata omits required libraries | Medium | Code |
-| [GAP-09](#gap-09) | WCSS is not comparable between modes | Medium | Documented |
 | [GAP-10](#gap-10) | Logistic regression modes use different objectives; queue FedAvg restarts each round | High | Code |
-| [GAP-11](#gap-11) | K-Means results are saved under `logreg_` names | Low | Code |
 | [GAP-12](#gap-12) | Cell B workers survive a change to Cell A | Medium | Documented |
 | [GAP-13](#gap-13) | SSH private key is built into the image | High | Code |
-| [GAP-14](#gap-14) | Load time is always about zero on the coordinated path | Medium | Code |
 | [GAP-15](#gap-15) | Result files lack run identity and dropped-row counts | Medium | Code |
 | [GAP-16](#gap-16) | Predictor upper bounds are not validated under limits | High | Documented |
 | [GAP-17](#gap-17) | Predictor does not cover the Swarm cells | High | Code |
 | [GAP-18](#gap-18) | Documented commands do not work | Low | Code |
 | [GAP-19](#gap-19) | Cells A and B do not have equal total compute | High | Code |
-| [GAP-20](#gap-20) | Correct core binding depends on the launching script | Medium | Documented |
-
-## GAP-01
-
-**K-Means Allreduce measures shift over two iterations.** Affects MDS-WKL-012.
-
-`run_kmeans_allreduce` compares the new centroids with `prev_centroids`, which holds the set
-from two updates earlier. In an 8-iteration run, the recorded shift matched `‖C(n) - C(n-2)‖`
-at every iteration from the second onward. At iteration 8 it recorded 0.99857, while the real
-one-step shift was 0.36488. Iteration 1 is compared with zeros.
-
-The centroids themselves are correct. The recorded shift is wrong, and the stop test can fire
-late, which adds iterations and run time. Fix this before the Phase 5 K-Means grid.
-
-**Close when:** a test with three known centroid sets confirms the one-step shift.
-
-## GAP-02
-
-**Three K-Means sync modes run the wrong algorithm on part of the data, then crash.**
-Affects MDS-SYN-001 and MDS-SYN-003.
-
-With `main_mpi --app kmeans`, the modes `none`, `allreduce_mpi` and `ps_sync_fedavg_queue` all
-reach the Allreduce runner. That runner splits its input again, but its input is already one
-worker's partition. With two workers and 3000 rows, only 1500 rows were used. The root then
-fails with `KeyError: 'row_count'`, because the result has different field names. `none` and
-`allreduce_mpi` were reproduced; `ps_sync_fedavg_queue` takes the same branch.
-
-This blocks the K-Means part of Baseline 2 (#51), which needs a real no-synchronisation mode.
-
-**Close when:** `none` trains independent K-Means drivers, and the other two either work on
-all rows or are rejected before training.
-
-## GAP-03
-
-**The older `--gossip` flag crashes.** Affects the CLI contract.
-
-`--app kmeans --gossip` trains with FedAvg and then fails while creating `GossipAggregator`,
-because the fan-out is unset. Setting a fan-out is not expected to help: the code shows that
-no worker sends the messages the root would wait for, and none answers `--reassign`.
-
-**Close when:** the older flags are removed, or map to `--sync-mode gossip`.
 
 ## GAP-04
 
 **The coordinated path writes partitions outside shared storage.** Affects MDS-EXE-005.
+
+**Status:** Fixed at `872db2f`: both paths use `MPJ_SHARED_STORAGE`. It stays open until a coordinated run across containers confirms it.
 
 `run_root_mpi` partitions into the package's `data` folder, which is `/app/data` in the image.
 The container mounts share only `/data`. Workers in other containers should therefore be
@@ -81,29 +35,11 @@ symmetric path, which writes to `MPJ_SHARED_STORAGE`, and is not affected.
 
 **Close when:** both paths use `MPJ_SHARED_STORAGE`, checked by a run across containers.
 
-## GAP-05
-
-**Concurrent runs overwrite partitions.** Affects MDS-EXE-006.
-
-Partition names contain only an index, so two jobs on the same storage write the same files.
-
-**Close when:** each run partitions into its own folder.
-
-## GAP-06
-
-**K-Means data and empty-cluster reseeding are not reproducible.** Affects MDS-WKL-013.
-
-1. The K-Means dataset generator accepts `--seed` but never uses it. `stage_datasets.sh`
-   records `seed=42` for files that cannot be regenerated from that seed. The recorded MD5
-   values still identify the existing files, so keep those files.
-2. When a cluster is empty, Allreduce picks its replacement using the system clock.
-
-**Close when:** two generations with one seed have equal checksums, and reseeding uses the run
-seed.
-
 ## GAP-07
 
 **Losing a rank can block the job.** Affects MDS-EXE-012 and MDS-EXE-013.
+
+**Status:** Mostly fixed at `a3df8c7` and `872db2f`: on one host, a killed rank ended the job in 10 s and a failed Spark session in 6 s, including start-up. Still open: a rank lost with its host or container was not tested, and there is no configurable limit.
 
 A killed rank can leave the others waiting in a collective until the campaign runner's
 90-minute timeout. A related case, found by reading the code: a worker whose Spark session
@@ -116,23 +52,18 @@ configured limit.
 
 **Package metadata omits required libraries.** Affects MDS-EXE-015.
 
+**Status:** The missing libraries are declared since `872db2f`. It stays open until a clean `pip install .` is run.
+
 `pyproject.toml` does not list `scipy`, `scikit-learn` or `joblib`, which the package imports.
 `requirements.txt` covers them, so the Docker image is not affected, but `pip install .` is.
 
 **Close when:** a clean `pip install .` can import every module.
 
-## GAP-09
-
-**WCSS is not comparable between modes.** Affects MDS-WKL-014.
-
-Gossip sums the scores of different local models. Async is approximate. Allreduce reports WCSS
-for the centroids that entered the last iteration, not the ones it returns.
-
-**Close when:** every mode scores one final model over all rows.
-
 ## GAP-10
 
 **Logistic regression modes use different objectives.** Affects MDS-SYN-014 and MDS-WKL-027.
+
+**Status:** Reduced at `872db2f`: `none` and `ps_sync_fedavg_queue` now use the same objective, solver and warm start as the other coordinated modes. Only `allreduce_mpi` still differs (second table row). Compare it with other modes only with that caveat. The text below describes the state before the fix.
 
 | Mode | Solver | Standardised | Intercept |
 |---|---|---|---|
@@ -149,16 +80,6 @@ Differences between these three groups cannot be attributed to synchronisation a
 **Close when:** all modes share one objective and local solver, or reports compare only
 within a group.
 
-## GAP-11
-
-**K-Means results are saved under `logreg_` names.** Affects MDS-OBS-009 and MDS-SYN-013.
-
-The async and hybrid servers write `logreg_async_ps_staleness.csv` and
-`logreg_hybrid_scalar_ps.csv` for K-Means too, so runs that share a folder overwrite each
-other. K-Means hybrid also records only the sum of its two channel times.
-
-**Close when:** file names contain the workload, and both channel times are recorded.
-
 ## GAP-12
 
 **Cell B workers survive a change to Cell A.** Affects MDS-DEP-008.
@@ -172,6 +93,8 @@ just after a redeployment, and passes when run again.
 
 **The SSH private key is built into the image.** Affects MDS-DEP-010.
 
+**Status:** Reduced at `872db2f`: Compose publishes SSH on localhost only. The key is still in the image. The fix changes the deployment scripts, which the allocator work (#49) is also changing, so it follows that work.
+
 The Dockerfile generates `/root/.ssh/id_rsa` during the build and disables host-key checking.
 Anyone with the image can log in as root to any container built from it that they can reach.
 The Compose file also publishes the root container's SSH on host port 2222. Do not push the
@@ -179,19 +102,12 @@ image to a public registry.
 
 **Close when:** keys are supplied at deployment, and SSH is not published by default.
 
-## GAP-14
-
-**Load time is always about zero on the coordinated path.** Affects MDS-OBS-004.
-
-`run_worker_core` starts and stops the load timer with nothing between. Loading is counted as
-processing time.
-
-**Close when:** the load timer covers reading and caching the partition.
-
 ## GAP-15
 
 **Result files lack run identity and dropped-row counts.** Affects MDS-OBS-005 and
 MDS-OBS-008.
+
+**Status:** Mostly fixed at `872db2f`: each run writes `run_manifest.json` with commit, mode, parameters, dataset checksum and dropped rows. Still open: the per-rank `throughput` field has no label.
 
 Per-rank files do not record the sync mode (K-Means), dataset, checksum or commit. Dropped
 input rows are not counted. The K-Means `throughput` field is per rank but is not labelled so. The Phase 5 runner adds commit and plan at campaign level only.
@@ -224,6 +140,8 @@ host where the training data was collected.
 
 **Documented commands do not work.** Affects the CLI contract.
 
+**Status:** The README was corrected at `872db2f`, but not every command has been run. `sweep_phase2.sh` and `run_tests.sh` still call the removed `main.py`.
+
 The implementation README tells users to run `main.py`, which is no longer at the root;
 `python -m mpj_spark.applications.logreg.allreduce`, which does nothing; and K-Means Allreduce
 without the required `--input`. `mpj_spark_mpi.py` imports a deleted module when it has to
@@ -243,12 +161,42 @@ logistic-regression comparison.
 **Close when:** total compute budgets match, or every report of the comparison states the
 difference.
 
+# Closed gaps
+
+Evidence is unit tests in the implementation plus live runs on one host with small data.
+
+## GAP-01
+
+**K-Means Allreduce measures shift over two iterations.** Closed at `4fa0cd1`: the shift is taken between consecutive sets; a test with known centroid sets confirms it.
+
+## GAP-02
+
+**Three K-Means sync modes run the wrong algorithm on part of the data, then crash.** Closed at `872db2f`: `none` trains independent K-Means drivers, `allreduce_mpi` uses all rows, and `ps_sync_fedavg_queue` is rejected before training; run live with two workers.
+
+## GAP-03
+
+**Older `--gossip` flag crashes.** Closed at `872db2f`: `--gossip` means `--sync-mode gossip`; the other older flags are removed.
+
+## GAP-05
+
+**Concurrent runs overwrite partitions.** Closed at `4fa0cd1`: each run partitions into its own folder; two runs on one storage at the same time both succeeded.
+
+## GAP-06
+
+**K-Means data and empty-cluster reseeding are not reproducible.** Closed at `4fa0cd1`: the generator honours `--seed`, and reseeding uses the run seed. Files generated earlier still cannot be recreated from their seed.
+
+## GAP-09
+
+**WCSS is not comparable between modes.** Closed at `872db2f`: the root scores the one final model over all rows, outside the timed section.
+
+## GAP-11
+
+**K-Means results are saved under `logreg_` names.** Closed at `872db2f`: file names contain the workload, and K-Means hybrid records both channel times.
+
+## GAP-14
+
+**Load time is always about zero on the coordinated path.** Closed at `872db2f`: loading is timed in the loaders. WordCount reads inside its job, so its load time is 0.
+
 ## GAP-20
 
-**Correct core binding depends on the launching script.** Affects MDS-DEP-012.
-
-With two ranks on one host, Open MPI can bind each rank to a single core, whatever `--cores`
-says. The collection and validation scripts disable this, but a direct `mpirun` does not.
-
-**Close when:** each driver checks its visible CPUs at start-up and fails, or warns, if there
-are fewer than its core budget.
+**Correct core binding depends on the launching script.** Closed at `872db2f`: each driver compares its allowed CPUs with its core budget at start-up and warns.

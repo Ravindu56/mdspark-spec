@@ -8,7 +8,7 @@ Serves objectives 1c and 2d. The experiment protocol is
 | Condition | Drivers | Sync | Allocation | Status |
 |---|---|---|---|---|
 | Baseline 1 | 1 | Not needed | Static, same total cores | Planned on the testbed (#50) |
-| Baseline 2 | 2 and 4 | None | Static | Planned (#51); blocked for K-Means by [GAP-02](../gaps.md#gap-02) |
+| Baseline 2 | 2 and 4 | None | Static | Planned (#51) |
 | Control (optional) | 2 and 4 | Yes | Static | Logistic regression recorded in `results/p5-05/lr-grid/` |
 | Proposed system | 2 and 4 | Yes | Workload-aware | Planned (#52) |
 
@@ -24,7 +24,7 @@ The synchronised control must never be reported as Baseline 2.
 Cell B K-Means at 500 MB and 1024 MB is a documented exclusion: both runs ran out of memory
 at the 3072 MB VM limit.
 
-Fix [GAP-01](../gaps.md#gap-01) before the K-Means grid is run. It affects the recorded
+Use a build that contains the fix for [GAP-01](../gaps.md#gap-01) for the K-Means grid. It affects the recorded
 centroid shift, the stop iteration, and therefore run time.
 
 ## Requirements
@@ -41,7 +41,7 @@ centroid shift, the stop iteration, and therefore run time.
 | MDS-EVL-008 | Timings from before v0.4.0 must not be compared with later ones. | Implemented as a rule: `docs/measurement_notes.md` |
 | MDS-EVL-009 | Speed-up against the single-driver baseline must state the uneven-partition caveat (up to about 1.3 times). | Implemented as a rule: `docs/measurement_notes.md` |
 | MDS-EVL-010 | Measured VM size, CPU pinning and host mode must stay fixed across cells. | Implemented: `scripts/pin_swarm_vms.sh` |
-| MDS-EVL-011 | Every dataset must be reproducible from its recorded seed and identified by checksum. | Partial: checksums recorded; the K-Means generator ignores its seed ([GAP-06](../gaps.md#gap-06)) |
+| MDS-EVL-011 | Every dataset must be reproducible from its recorded seed and identified by checksum. | Partial: checksums recorded; K-Means files generated before the seed fix cannot be recreated ([GAP-06](../gaps.md#gap-06)) |
 
 ## Findings so far
 

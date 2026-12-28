@@ -35,7 +35,7 @@ also computes on the symmetric path, so the total over all compute ranks is 6 co
 | MDS-DEP-009 | Containers must have enforced CPU and memory limits. | Planned | [MDS-ALC-004](allocation.md); #49 |
 | MDS-DEP-010 | SSH private keys must not be stored in the image. | Planned | [GAP-13](../gaps.md#gap-13) |
 | MDS-DEP-011 | The root should create workers for each job with a requested count and size. | Planned | #59 |
-| MDS-DEP-012 | MPI core binding must be disabled where several ranks share a host, so each rank can use its full core budget. | Partial | Set by `scripts/run_collection.sh`, not by the entry points ([GAP-20](../gaps.md#gap-20)) |
+| MDS-DEP-012 | MPI core binding must be disabled where several ranks share a host, so each rank can use its full core budget. | Partial | Set by `scripts/run_collection.sh`; every driver warns if it is bound below its budget (`mpj_spark/workers/spark_session.py`, [GAP-20](../gaps.md#gap-20)) |
 
 ## Acceptance scenarios
 
